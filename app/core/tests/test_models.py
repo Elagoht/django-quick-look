@@ -22,3 +22,31 @@ class ModelTests(TestCase):
 
         self.assertEqual(user.email, email)
         self.assertTrue(user.check_password(password))
+
+    def test_new_user_email_normalized(self):
+        """Test email is normalized for new users."""
+        sample_emails = [
+            ["test1@email.com", "test1@email.com"],
+            ["TEST2@email.com", "test2@email.com"],
+            ["Test3@email.CoM", "test3@email.com"],
+            ["test4@email.COM", "test4@email.com"],
+        ]
+
+        for email, expected in sample_emails:
+            user = get_user_model().objects.create_user(
+                email, "password"
+            )
+            self.assertEqual(user.email, expected)
+
+    def test_new_user_without_email(self):
+        with self.assertRaises(ValueError):
+            get_user_model().objects.create_user("", "password")
+
+    def test_create_superuser(self):
+        user = get_user_model().objects.create_superuser(
+            "root@admin.dev",
+            "rootroot"
+        )
+
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.is_staff)
