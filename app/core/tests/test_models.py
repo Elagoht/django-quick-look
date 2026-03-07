@@ -39,10 +39,12 @@ class ModelTests(TestCase):
             self.assertEqual(user.email, expected)
 
     def test_new_user_without_email(self):
+        """Test that creating a user without an email reises a ValueError."""
         with self.assertRaises(ValueError):
             get_user_model().objects.create_user("", "password")
 
     def test_create_superuser(self):
+        """Test creating a superuser."""
         user = get_user_model().objects.create_superuser(
             "root@admin.dev",
             "rootroot"
