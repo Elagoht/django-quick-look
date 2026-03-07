@@ -25,11 +25,11 @@ from django.conf import settings
 
 urlpatterns = [
     path(
-        'admin/',
+        "admin/",
         admin.site.urls
     ),
     path(
-        'api/schema/',
+        "api/schema/",
         SpectacularAPIView.as_view(), name="api-schema"
     ),
     path(
