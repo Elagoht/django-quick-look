@@ -83,7 +83,7 @@ class Tag(models.Model):
 
 class Ingredient(models.Model):
     """Ingredient for recipes."""
-    name = models.CharField(max_length=50)
+    name = models.CharField(max_length=250)
 
     # Relations
     user = models.ForeignKey(
