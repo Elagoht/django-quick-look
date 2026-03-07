@@ -4,6 +4,7 @@ Django command to wait for the db to be available.
 import time
 
 from django.core.management.base import BaseCommand
+from django.db import connection
 from django.db.utils import OperationalError
 from psycopg2 import OperationalError as Psychopg2OpError
 
@@ -15,10 +16,15 @@ class Command(BaseCommand):
 
         while not db_up:
             try:
-                self.check(databases=['default'])
+                # Actually try to connect and execute a query
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT 1")
+                    cursor.fetchone()
                 db_up = True
-            except (Psychopg2OpError, OperationalError):
-                self.stdout.write("Database unavailable, waiting 1 second...")
+            except (Psychopg2OpError, OperationalError) as e:
+                self.stdout.write(
+                    f"Database unavailable, waiting 1 second... ({e})"
+                )
                 time.sleep(1)
 
         self.stdout.write(self.style.SUCCESS('Database available!'))
