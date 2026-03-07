@@ -11,7 +11,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from core.models import Recipe
+from core.models import Recipe, Tag
 
 from recipe.serializers import RecipeSerializer, RecipeDetailSerializer
 
@@ -217,3 +217,114 @@ class PrivateRecipeAPITests(TestCase):
 
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
         self.assertTrue(Recipe.objects.filter(id=recipe.id).exists())
+
+    def test_create_recipe_with_new_tag(self):
+        """Test creating recipes with new tags"""
+        payload = {
+            "title": "Yağlama",
+            "time_minutes": 10,
+            "price": Decimal("132.32"),
+            "tags": [
+                {"name": "Kayseri"},
+                {"name": "dinner"}
+            ]
+        }
+
+        res = self.client.post(RECIPES_URL, payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+
+        recipes = Recipe.objects.filter(user=self.user)
+        self.assertEqual(recipes.count(), 1)
+
+        recipe = recipes[0]
+
+        self.assertEqual(recipe.tags.count(), 2)
+        for tag in payload["tags"]:
+            self.assertTrue(
+                recipe.tags.filter(
+                    name=tag["name"],
+                    user=self.user,
+                ).exists()
+            )
+
+    def test_create_recipe_with_existing_tags(self):
+        """Test creating a recipe with existing tag."""
+
+        tag_keyseri = Tag.objects.create(user=self.user, name='Kayseri')
+        payload = {
+            'title': 'Yağlama',
+            'time_minutes': 60,
+            'price': Decimal('4.50'),
+            'tags': [{'name': 'Kayseri'}, {'name': 'dinner'}],
+        }
+        res = self.client.post(RECIPES_URL, payload, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        recipes = Recipe.objects.filter(user=self.user)
+        self.assertEqual(recipes.count(), 1)
+        recipe = recipes[0]
+        self.assertEqual(recipe.tags.count(), 2)
+        self.assertIn(tag_keyseri, recipe.tags.all())
+        for tag in payload['tags']:
+            exists = recipe.tags.filter(
+                name=tag['name'],
+                user=self.user,
+            ).exists()
+            self.assertTrue(exists)
+
+    def test_create_tag_on_update(self):
+        """Test creating tag when updating a recipe."""
+
+        recipe = create_recipe(user=self.user)
+
+        payload = {
+            "tags": [{"name": "Lunch"}]
+        }
+
+        url = detail_url(recipe.id)
+        res = self.client.patch(url, payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        new_tag = Tag.objects.get(user=self.user, name="Lunch")
+        self.assertIn(new_tag, recipe.tags.all())
+
+    def test_update_recipe_assign_tag(self):
+        """Test assigning an existing tag when updating a recipe."""
+
+        tag_breakfast = Tag.objects.create(user=self.user, name="Breakfast")
+        tag_lunch = Tag.objects.create(user=self.user, name="Lunch")
+
+        recipe = create_recipe(user=self.user)
+        recipe.tags.add(tag_breakfast)
+
+        payload = {
+            "tags": [{"name": "Lunch"}]
+        }
+
+        url = detail_url(recipe.id)
+        res = self.client.patch(url, payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        recipe_tags = recipe.tags.all()
+        self.assertIn(tag_lunch, recipe_tags)
+        self.assertNotIn(tag_breakfast, recipe_tags)
+
+    def test_clear_recipe_tags(self):
+        """Test removing all tags from a recipe."""
+
+        tag = Tag.objects.create(user=self.user, name="Tag")
+
+        recipe = create_recipe(user=self.user)
+        recipe.tags.add(tag)
+
+        payload = {
+            "tags": []
+        }
+
+        url = detail_url(recipe.id)
+        res = self.client.patch(url, payload, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        recipe.refresh_from_db()
+        self.assertNotIn(tag, recipe.tags.all())
+        self.assertEqual(recipe.tags.count(), 0)
