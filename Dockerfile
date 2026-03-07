@@ -15,13 +15,18 @@ ARG DEV=false
 
 RUN python -m venv /.venv && \
   /.venv/bin/pip install --upgrade pip && \
-  apk add --update --no-cache postgresql-client && \
-  apk add --update --no-cache --virtual .tmp-build-deps build-base postgresql-dev musl-dev && \
+  apk add --update --no-cache postgresql-client jpeg-dev && \
+  apk add --update --no-cache --virtual .tmp-build-deps \
+  build-base postgresql-dev musl-dev zlib zlib-dev && \
   /.venv/bin/pip install -r /tmp/requirements.txt && \
   if [ $DEV = "true" ]; then /.venv/bin/pip install -r /tmp/requirements.dev.txt; fi && \
   rm -rf /tmp && \
   apk del .tmp-build-deps && \
-  adduser --disabled-password --no-create-home django
+  adduser --disabled-password --no-create-home django && \
+  mkdir -p /vol/web/media && \
+  mkdir -p /vol/web/static && \
+  chown -R django:django /vol && \
+  chmod 750 /vol
 
 ENV PATH="/.venv/bin:$PATH"
 

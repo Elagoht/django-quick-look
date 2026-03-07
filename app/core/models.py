@@ -1,3 +1,6 @@
+from uuid import uuid4
+from os import path
+
 from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import (
@@ -5,6 +8,15 @@ from django.contrib.auth.models import (
     BaseUserManager,
     PermissionsMixin
 )
+
+
+def recipe_image_file_path(instance, filename):
+    """Generate file path for new recipe image."""
+
+    extension = path.splitext(filename)[1]
+    filename = f"{uuid4()}{extension}"
+
+    return path.join("uploads", "recipe", filename)
 
 
 class UserManager(BaseUserManager):
@@ -53,6 +65,7 @@ class Recipe(models.Model):
     time_minutes = models.IntegerField()
     price = models.DecimalField(max_digits=5, decimal_places=2)
     link = models.CharField(max_length=255, blank=True)
+    image = models.ImageField(null=True, upload_to=recipe_image_file_path)
 
     # Relations
     user = models.ForeignKey(

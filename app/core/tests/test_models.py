@@ -2,6 +2,8 @@
 Tests for models
 """
 
+from unittest.mock import patch
+
 from decimal import Decimal
 
 from django.test.testcases import TestCase
@@ -90,6 +92,7 @@ class ModelTests(TestCase):
 
     def test_create_ingredient(self):
         """Test creating an ingredient is successful."""
+
         user = create_user()
         ingredient = models.Ingredient.objects.create(
             user=user,
@@ -97,3 +100,13 @@ class ModelTests(TestCase):
         )
 
         self.assertEqual(str(ingredient), ingredient.name)
+
+    @patch("core.models.uuid4")
+    def test_recipe_file_name_uuid(self, mock_uuid):
+        """Test generating image path."""
+
+        uuid = "test-uuid"
+        mock_uuid.return_value = uuid
+        file_path = models.recipe_image_file_path(None, "example.jpg")
+
+        self.assertEqual(file_path, f"uploads/recipe/{uuid}.jpg")
